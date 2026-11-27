@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeTrailingHair } from './hair.js';
+import { makeMantle } from './mantle.js';
 
 const vec = (p) => new THREE.Vector3(...p);
 const tau = Math.PI * 2;
@@ -395,6 +396,7 @@ function buildPilot(b,m) {
   b.sweep(m.skin,[[0,1.312,-.223,.049,.051],[0,1.343,-.246,.061,.058],
     [0,1.388,-.273,.055,.052],[0,1.414,-.293,.051,.053]]);
   b.sweep(m.oxblood,[[0,1.302,-.220,.066,.069],[0,1.331,-.239,.067,.062],[0,1.355,-.252,.064,.057]]);
+  return jacket;
 }
 
 function buildHead(b,m) {
@@ -464,11 +466,12 @@ export function makeRider(reducedMotion = false) {
   frame.add(body);
   const b = builder(body);
   buildChassis(b,mats);
-  buildPilot(b,mats);
+  const jacket = buildPilot(b,mats);
   buildHead(b,mats);
   b.finish();
   const hair = makeTrailingHair(mats, reducedMotion);
-  body.add(hair.mesh);
+  const mantle = makeMantle(jacket, reducedMotion);
+  body.add(hair.mesh, mantle.mesh);
   return {
     group,
     update(dt, speed, time, steer = 0, crosswind = 0, rain = 0) {
@@ -477,7 +480,9 @@ export function makeRider(reducedMotion = false) {
       frame.rotation.z = THREE.MathUtils.damp(frame.rotation.z, THREE.MathUtils.clamp(steer,-1,1)*.16, 7, dt);
       const amplitude = Math.min(Math.abs(speed)/16,1)*.004;
       body.position.y = amplitude * (Math.sin(time*11.3) + .4*Math.sin(time*17.1));
-      hair.update(dt,speed,time,group.rotation.z+frame.rotation.z,crosswind,rain);
+      const bank = group.rotation.z + frame.rotation.z;
+      hair.update(dt,speed,time,bank,crosswind,rain);
+      mantle.update(dt,speed,time,bank,crosswind,rain);
     }
   };
 }

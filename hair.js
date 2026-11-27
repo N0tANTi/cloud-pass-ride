@@ -86,12 +86,13 @@ export function makeTrailingHair(materials, reducedMotion) {
     const flutter = reducedMotion ? .22 : 1;
     const amplitude = (.07 + .27 * pace) * (1 - .27 * rain) * flutter;
     const sweep = (crosswind * .40 + bank * 1.48) * flutter;
+    const gustPhase = time * 5.9 + .67 * Math.sin(time * 1.28);
     for (const {chain, phase, fine, variation} of chains) {
       for (let j = 1; j < chain.length; j++) {
         const t = pivots[j];
         // Each joint follows its predecessor. The shared gust reaches the
         // nape first, while the lighter ends carry smaller, faster ripples.
-        const wave = time * 6.2 - 4.5 * t + phase * (.3 + t);
+        const wave = gustPhase - 4.5 * t + phase * (.3 + t);
         const ripple = Math.sin(time * 11.1 - t * 7.8 + phase + variation * .65);
         const flex = (.73 + .31 * t) * (fine ? 1.14 : 1);
         const yaw = sweep * (.53 - .30 * t) + amplitude * flex * (Math.sin(wave) + .29 * ripple);
