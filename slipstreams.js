@@ -98,7 +98,7 @@ export function makeSlipstreams(mobile) {
   const streaks=new THREE.Mesh(edgeGeo,edgeMaterial);
   streaks.frustumCulled=false;streaks.renderOrder=2;
   const vanishing=new THREE.Vector3();
-  function update(distance,time,speed,weather,camera,dimensions) {
+  function update(distance,time,speed,weather,camera,dimensions,crosswind) {
     uniforms.clock.value=time;
     uniforms.pace.value=THREE.MathUtils.smoothstep(speed,16,32);
     // Both the advection and the fade stop on the same simulation frame when paused.
@@ -112,7 +112,7 @@ export function makeSlipstreams(mobile) {
       THREE.MathUtils.clamp(.5+.28*vanishing.y,.38,.64));
     seeds.forEach((seed,i)=>{
       const z=(seed.field+distance+time*.72)%40-27;
-      const offset=seed.offset+.38*Math.sin(time*.83+seed.phase);
+      const offset=seed.offset+.76*crosswind+.21*Math.sin(time*.83+seed.phase);
       const c=roadCenter(z,distance), next=roadCenter(z+1,distance);
       const floor=Math.max(groundHeight(c+offset,z,distance),groundHeight(c,z,distance)-.72);
       const nextFloor=Math.max(groundHeight(next+offset,z+1,distance),groundHeight(next,z+1,distance)-.72);

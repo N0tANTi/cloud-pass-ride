@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { makeRider } from './rider.js';
 import { makeMeadow, groundHeight, roadCenter, bridgeWeight } from './meadow.js';
 import { makeVista } from './vista.js';
-import { makeSky, makeValleyMist, makeParticles } from './atmosphere.js';
+import { makeSky, makeValleyMist, makeParticles, crosswindAt } from './atmosphere.js';
 import { makeSlipstreams } from './slipstreams.js';
 
 const $ = id => document.getElementById(id);
@@ -29,6 +29,7 @@ for(const p of presets) {
 async function start() {
   const canvas=$('world');
   const mobile=matchMedia('(pointer:coarse)').matches || Math.min(innerWidth,innerHeight)<500;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer=new THREE.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'});
   renderer.shadowMap.enabled=true;
   renderer.shadowMap.type=THREE.PCFShadowMap;
@@ -51,7 +52,7 @@ async function start() {
   })));
   const sky=makeSky(mobile,maps);
   const meadow=makeMeadow({mobile,trackPhoto:maps.track,turfPhoto:maps.turf});
-  const vista=makeVista({rockPhoto:maps.rock,rockNormal:maps.rock_normal}), rider=makeRider();
+  const vista=makeVista({rockPhoto:maps.rock,rockNormal:maps.rock_normal}), rider=makeRider(reduced);
   // Prefilter a small copy of the sky for curved reflections on lacquer and chrome.
   const skySample=document.createElement('canvas');
   skySample.width=512;skySample.height=256;
@@ -140,7 +141,6 @@ async function start() {
       }`
   });
   post.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),finish),airflow.streaks);
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const state={distance:0,time:0,speed:openingSpeed,paused:false,manualView:false,
     width:0,widthGoal:0,yaw:defaultYaw,yawGoal:defaultYaw,pitch:defaultPitch,pitchGoal:defaultPitch,steer:0,lane:0,
     director:1,bank:0};
@@ -326,10 +326,11 @@ async function start() {
     rider.group.updateMatrixWorld();
     shadow.position.copy(rider.group.position);shadow.position.y+=.012;
     shadow.rotation.set(rider.group.rotation.x-Math.PI/2,rider.group.rotation.y,0,'YXZ');
-    rider.update(step,state.speed,state.time,-state.steer);
     const a=2*Math.PI*(state.time%140)/140;
     vista.position.set(1.2*(1-Math.cos(a)),0,12*Math.sin(a));
     lightScene(); pose(dt);
+    const crosswind=crosswindAt(state.time,atmosphere.rain);
+    rider.update(step,state.speed,state.time,-state.steer,crosswind,atmosphere.rain);
     meadow.update(d,state.time,atmosphere.rain);
     finish.uniforms.sunDirection.value.copy(atmosphere.direction);
     finish.uniforms.weatherTime.value=state.time;
@@ -337,7 +338,7 @@ async function start() {
     finish.uniforms.film.value=1.-.42*atmosphere.night;
     dust.update(camera,prevVP,d,state.time,atmosphere.rain);
     airflow.mesh.visible=airflow.streaks.visible=!reduced;
-    if(!reduced)airflow.update(d,state.time,state.speed,atmosphere,camera,dimensions);
+    if(!reduced)airflow.update(d,state.time,state.speed,atmosphere,camera,dimensions,crosswind);
     finish.uniforms.previousVP.value.copy(prevVP);
     finish.uniforms.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);
     finish.uniforms.bike.value.copy(rider.group.position);

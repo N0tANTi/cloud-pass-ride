@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeTrailingHair } from './hair.js';
 
 const vec = (p) => new THREE.Vector3(...p);
 const tau = Math.PI * 2;
@@ -453,23 +454,7 @@ function buildHead(b,m) {
   }
 }
 
-// The tips share a pivot at the nape: only the trailing hair responds to wind.
-function buildLooseHair(b,m) {
-  for(let i=0;i<17;i++) {
-    const k=i/16, angle=tau*k, spread=Math.cos(angle), layer=Math.sin(angle);
-    const length=.28+.094*(.5+.5*Math.sin(i*2.19));
-    b.sweep([m.hair,m.hairMid,m.hair,m.hairGlint,m.hairMid][i%5],[
-      [.052*spread,.017*layer,0,.024,.016],
-      [.054*spread+.015,.016*layer-.015,.057,.024,.015],
-      [.059*spread+.036,.022*layer-.025,.120,.023,.014],
-      [.056*spread+.060,.024*layer-.029,.183,.019,.011],
-      [.053*spread+.085,.026*layer-.028,.230+.027*k,.014,.008],
-      [.061*spread+.113,.028*layer-.032+.011*Math.cos(i*2),length-.040,.008,.005],
-      [.064*spread+.132,.030*layer-.035+.016*Math.cos(i*2),length,.0005,.0005]
-    ],{sides:9,steps:15});
-  }
-}
-export function makeRider() {
+export function makeRider(reducedMotion = false) {
   const group = new THREE.Group(), frame = new THREE.Group();
   group.name = 'Vermilion motorcycle and rider';
   group.add(frame);
@@ -482,23 +467,17 @@ export function makeRider() {
   buildPilot(b,mats);
   buildHead(b,mats);
   b.finish();
-  const looseHair = new THREE.Group();
-  looseHair.position.set(.010,1.478,-.210);
-  body.add(looseHair);
-  const locks = builder(looseHair);
-  buildLooseHair(locks,mats);
-  locks.finish();
+  const hair = makeTrailingHair(mats, reducedMotion);
+  body.add(hair.mesh);
   return {
     group,
-    update(dt, speed, time, steer = 0) {
+    update(dt, speed, time, steer = 0, crosswind = 0, rain = 0) {
       const angle = (front.rotation.x - speed * dt / .332) % tau;
       front.rotation.x = rear.rotation.x = angle;
       frame.rotation.z = THREE.MathUtils.damp(frame.rotation.z, THREE.MathUtils.clamp(steer,-1,1)*.16, 7, dt);
       const amplitude = Math.min(Math.abs(speed)/16,1)*.004;
       body.position.y = amplitude * (Math.sin(time*11.3) + .4*Math.sin(time*17.1));
-      const wind = Math.min(Math.abs(speed)/12,1);
-      looseHair.rotation.y = wind*(.06*Math.sin(time*2.4)+.03*Math.sin(time*5.1))-.12*frame.rotation.z;
-      looseHair.rotation.x = -.06 + wind*.045*Math.sin(time*3.2);
+      hair.update(dt,speed,time,group.rotation.z+frame.rotation.z,crosswind,rain);
     }
   };
 }

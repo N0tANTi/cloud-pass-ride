@@ -1,6 +1,12 @@
 import * as THREE from 'three';
 import { groundHeight } from './meadow.js';
 
+// Signed lateral wind shared by the low mist and the rider's loose hair.
+export function crosswindAt(time, rain) {
+  return (.48 + .28 * rain) * Math.sin(.83 * time)
+    + .26 * Math.sin(1.73 * time + .6) + .22 * rain;
+}
+
 // A tileable, filtered 3D field gives the clouds depth in every orbit direction.
 function cloudField() {
   let seed = 271828;
