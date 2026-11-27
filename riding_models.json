@@ -1,0 +1,21 @@
+{
+  "sport-motorcycle": {
+    "url": "https://tevy.dev/models/sport-motorcycle/v1/lod0.glb",
+    "sha256": "4dad743176abd8a32cec49b4753944d0e2dd0edb09a64ea33b89605017422957",
+    "source": "https://tevy.dev/models/sport-motorcycle",
+    "license": "CC0-1.0"
+  },
+  "rider-head": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/base_body.glb",
+    "sha256": "b5b450af89f6fbf8debf387eda8da40cd0a8c3253a2d59871c730ce7e7f46469",
+    "source": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
+  },
+  "ponytail-cc0": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/hair_ponytail01.glb",
+    "sha256": "944efb6fb4bc223017697d4838ba27ec95c58866f2c98eac661e32f50467ebed",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+    "conversion": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
+  }
+}

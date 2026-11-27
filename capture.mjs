@@ -38,6 +38,7 @@ try {
   });
   await page.context().setOffline(true);
   await page.goto(pathToFileURL(path.join(directory,'index.html')).href);
+  await page.addStyleTag({content:'#music-controls{display:none!important}'});
   await page.waitForFunction(()=>window.filmReady(),null,{polling:30,timeout:30000});
   encoder=spawn(process.env.FFMPEG_PATH||'ffmpeg',['-hide_banner','-loglevel','error','-y',
     '-f','image2pipe','-framerate',String(fps),'-vcodec','mjpeg','-i','pipe:0','-an',

@@ -1,109 +1,70 @@
 import * as THREE from 'three';
 
-// The first tenth of each lock stays on the scalp bone. The rest blends
-// between neighbouring joints, which keeps the strand length under tension.
-const pivots = [0, .16, .38, .61, .83];
-const rings = 20, sides = 8, lockCount = 20;
-const tau = Math.PI * 2;
+const clamp=THREE.MathUtils.clamp;
+const joints=[0,.19,.43,.68,.89];
 
-export function makeTrailingHair(materials, reducedMotion) {
-  const positions = [], colors = [], indices = [], skin = [], weights = [];
-  const bones = [], roots = [], chains = [];
-  const palette = [materials.hairMid, materials.hair, materials.hairMid, materials.hairGlint, materials.hair];
-  for (let i = 0; i < lockCount; i++) {
-    const angle = tau * i / lockCount;
-    const side = Math.cos(angle), layer = Math.sin(angle);
-    const variation = Math.sin(i * 2.39), fine = i % 6 === 2;
-    const length = .40 + .064 * variation + (fine ? .054 : 0);
-    const phase = Math.sin(angle * 2.0) * .58 + variation * .25;
-    const colour = palette[i % palette.length].color;
-    const center = t => new THREE.Vector3(
-      .058 * side + (.062 + .045 * side) * t + .022 * variation * t * t,
-      .024 * layer + .030 * Math.sin(Math.PI * t) - (.068 - .023 * layer) * t * t,
-      length * t
-    );
-    const firstBone = bones.length, chain = [];
-    for (let j = 0; j < pivots.length; j++) {
-      const bone = new THREE.Bone();
-      bone.position.copy(center(pivots[j]));
-      if (j > 0) {
-        bone.position.sub(center(pivots[j - 1]));
-        chain[j - 1].add(bone);
-      } else {
-        roots.push(bone);
-      }
-      bones.push(bone);
-      chain.push(bone);
+export function makeTrailingHair(source, reducedMotion, headFit) {
+  const g=source.geometry, pos=g.attributes.position, tail=g.attributes._trail;
+  const bind=new THREE.Bone(), bones=[bind], chains=[];
+  const anchor=new THREE.Vector3(0,1.603,-.064).applyMatrix4(headFit);
+  for(let lane=0;lane<3;lane++){
+    const chain=[];
+    for(let j=1;j<joints.length;j++){
+      const bone=new THREE.Bone(), distance=joints[j]-(j===1?0:joints[j-1]);
+      bone.position.set(0,-.054*distance,.39*distance);
+      if(j===1) bone.position.add(anchor);
+      (chain.at(-1)||bind).add(bone);
+      chain.push(bone); bones.push(bone);
     }
-    chains.push({chain, phase, fine, variation});
-
-    const base = positions.length / 3;
-    for (let ring = 0; ring <= rings; ring++) {
-      const t = ring / rings, c = center(t);
-      const tangent = center(t + .001).sub(center(t - .001)).normalize();
-      const across = new THREE.Vector3(1, 0, 0).addScaledVector(tangent, -tangent.x).normalize();
-      const up = new THREE.Vector3().crossVectors(tangent, across);
-      const taper = Math.max(.019, (1 - t) ** .65);
-      const width = (fine ? .012 : .027) * (.95 + .1 * variation) * taper;
-      const height = (fine ? .008 : .017) * taper;
-      let joint = 0;
-      while (joint < pivots.length - 2 && t >= pivots[joint + 1]) joint++;
-      const blend = joint === 0 ? THREE.MathUtils.smoothstep(t, .10, pivots[1])
-        : THREE.MathUtils.smoothstep(t, pivots[joint], pivots[joint + 1]);
-      for (let s = 0; s < sides; s++) {
-        const a = tau * s / sides;
-        const p = c.clone().addScaledVector(across, width * Math.cos(a)).addScaledVector(up, height * Math.sin(a));
-        positions.push(p.x, p.y, p.z);
-        colors.push(colour.r, colour.g, colour.b);
-        skin.push(firstBone + joint, firstBone + joint + 1, 0, 0);
-        weights.push(1 - blend, blend, 0, 0);
-        if (ring < rings) {
-          const v = base + ring * sides + s, next = base + ring * sides + (s + 1) % sides;
-          indices.push(v, next, v + sides, next, next + sides, v + sides);
-        }
-      }
+    chains.push(chain);
+  }
+  const skin=[],weights=[],normalFit=new THREE.Matrix3().getNormalMatrix(headFit);
+  const p=new THREE.Vector3(), normal=new THREE.Vector3();
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const drop=tail.getX(i) ? Math.max(0,1.603-y) : 0;
+    const t=clamp(drop/.302,0,1), angle=1.23*THREE.MathUtils.smoothstep(t,0,.24);
+    // Rotate the hanging tail into the wake around its tie. The hairline
+    // remains in the authored rest pose and retains the source card UVs.
+    p.set(x,y,z).applyMatrix4(headFit);
+    const dy=p.y-anchor.y, dz=p.z-anchor.z;
+    pos.setXYZ(i,p.x+.038*t*t,anchor.y+dy*Math.cos(angle)+dz*Math.sin(angle),
+      anchor.z-dy*Math.sin(angle)+dz*Math.cos(angle)+.055*t*t);
+    normal.fromBufferAttribute(g.attributes.normal,i).applyNormalMatrix(normalFit);
+    g.attributes.normal.setXYZ(i,normal.x,normal.y*Math.cos(angle)+normal.z*Math.sin(angle),
+      -normal.y*Math.sin(angle)+normal.z*Math.cos(angle));
+    const lane=clamp(1-x/.029,0,2), a=Math.min(1,Math.floor(lane)), mix=lane-a;
+    let j=0;while(j<joints.length-2 && t>joints[j+1])j++;
+    const along=THREE.MathUtils.smoothstep(t,j===0?.09:joints[j],joints[j+1]);
+    const joint=(n,k)=>k===0?0:1+n*4+k-1;
+    skin.push(joint(a,j),joint(a,j+1),joint(a+1,j),joint(a+1,j+1));
+    weights.push((1-mix)*(1-along),(1-mix)*along,mix*(1-along),mix*along);
+  }
+  g.deleteAttribute('_trail');
+  g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skin,4));
+  g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
+  g.computeBoundingSphere();
+  const material=source.material;
+  material.color.set(0x654136); material.alphaTest=.32;material.roughness=.54;
+  material.alphaToCoverage=true;material.side=THREE.DoubleSide;
+  const mesh=new THREE.SkinnedMesh(g,material);
+  mesh.name='Wind-swept hair';mesh.add(bind);mesh.bind(new THREE.Skeleton(bones));
+  mesh.boundingSphere=g.boundingSphere.clone();mesh.boundingSphere.radius+=.23;
+  mesh.castShadow=true;
+  function update(dt,speed,time,bank,crosswind,rain){
+    if(dt<=0)return;
+    const pace=clamp(speed/34,0,1.12), motion=reducedMotion?.22:1;
+    const flutter=(.075+.24*pace)*(1-.3*rain)*motion;
+    const gust=time*5.9+.67*Math.sin(time*1.28);
+    for(let lane=0;lane<3;lane++) for(let j=0;j<4;j++){
+      const t=joints[j+1], phase=gust-4.5*t+(lane-1)*(.18+.46*t);
+      const fine=Math.sin(time*10.6-6.9*t+.61*lane);
+      const yaw=(crosswind*.40+bank*1.42)*motion*(.55-.29*t)+flutter*(Math.sin(phase)+.25*fine);
+      const pitch=(.17-pace*.37+.09*rain)*(.72-.3*t)+flutter*(.66*Math.cos(phase+.4)+.20*fine);
+      const rot=chains[lane][j].rotation;
+      rot.x=THREE.MathUtils.damp(rot.x,pitch,18-4*t,dt);
+      rot.y=THREE.MathUtils.damp(rot.y,yaw,18-4*t,dt);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skin, 4));
-  geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weights, 4));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .55});
-  const mesh = new THREE.SkinnedMesh(geometry, material);
-  mesh.name = 'Wind-swept hair';
-  mesh.add(...roots);
-  mesh.bind(new THREE.Skeleton(bones));
-  mesh.position.set(.010, 1.478, -.210);
-  mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, .20), .54);
-  mesh.castShadow = true;
-
-  function update(dt, speed, time, bank, crosswind, rain) {
-    if (dt <= 0) return;
-    const pace = THREE.MathUtils.clamp(speed / 34, 0, 1.12);
-    const flutter = reducedMotion ? .22 : 1;
-    const amplitude = (.07 + .27 * pace) * (1 - .27 * rain) * flutter;
-    const sweep = (crosswind * .40 + bank * 1.48) * flutter;
-    const gustPhase = time * 5.9 + .67 * Math.sin(time * 1.28);
-    for (const {chain, phase, fine, variation} of chains) {
-      for (let j = 1; j < chain.length; j++) {
-        const t = pivots[j];
-        // Each joint follows its predecessor. The shared gust reaches the
-        // nape first, while the lighter ends carry smaller, faster ripples.
-        const wave = gustPhase - 4.5 * t + phase * (.3 + t);
-        const ripple = Math.sin(time * 11.1 - t * 7.8 + phase + variation * .65);
-        const flex = (.73 + .31 * t) * (fine ? 1.14 : 1);
-        const yaw = sweep * (.53 - .30 * t) + amplitude * flex * (Math.sin(wave) + .29 * ripple);
-        const pitch = (.14 - pace * .33 + rain * .05) * (.72 - .28 * t)
-          + amplitude * flex * (.52 * Math.cos(wave + .49) + .24 * ripple);
-        const rotation = chain[j].rotation;
-        const follow = 1 - Math.exp(-dt * (19 - 5 * t));
-        rotation.y += (yaw - rotation.y) * follow;
-        rotation.x += (pitch - rotation.x) * follow;
-      }
-    }
-  }
-  return {mesh, update};
+  return {mesh,update};
 }

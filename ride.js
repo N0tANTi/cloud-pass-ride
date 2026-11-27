@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeRider } from './rider.js';
+import { enableLocalMusic } from './local_music.js';
 import { makeMeadow, groundHeight, roadCenter, bridgeWeight } from './meadow.js';
 import { makeVista } from './vista.js';
 import { makeSky, makeValleyMist, makeParticles, crosswindAt } from './atmosphere.js';
@@ -52,7 +53,7 @@ async function start() {
   })));
   const sky=makeSky(mobile,maps);
   const meadow=makeMeadow({mobile,trackPhoto:maps.track,turfPhoto:maps.turf});
-  const vista=makeVista({rockPhoto:maps.rock,rockNormal:maps.rock_normal}), rider=makeRider(reduced);
+  const vista=makeVista({rockPhoto:maps.rock,rockNormal:maps.rock_normal}), rider=await makeRider(reduced);
   // Prefilter a small copy of the sky for curved reflections on lacquer and chrome.
   const skySample=document.createElement('canvas');
   skySample.width=512;skySample.height=256;
@@ -175,8 +176,10 @@ async function start() {
   }
   function autoYaw() {return reduced?0:.43*Math.sin(state.time*.24)-.08*Math.cos(state.time*.14);}
   let tap=null, lastTapTime=-1000, tapTimer=0, pausedAutoYaw=null;
+  const setMusicTravel=enableLocalMusic();
   function toggleTravel(){
     state.paused=!state.paused;
+    setMusicTravel(!state.paused);
     pausedAutoYaw=state.paused&&!state.manualView?state.yaw:null;
   }
   canvas.addEventListener('pointerdown',e=>{
@@ -219,6 +222,7 @@ async function start() {
   },{passive:false});
   addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey)return;
+    if(e.code==='Space' && e.target.closest?.('#music-controls'))return;
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','Space','Home','Equal','Minus','NumpadAdd','NumpadSubtract'].includes(e.code))return;
     e.preventDefault(); held.add(e.code);
     if(e.code==='Space'&&!e.repeat)toggleTravel();

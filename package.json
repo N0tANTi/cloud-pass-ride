@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
+    "score": "node score.mjs",
     "preview:film": "node capture.mjs"
   },
   "dependencies": {
