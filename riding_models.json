@@ -17,5 +17,36 @@
     "source": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
     "conversion": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
     "license": "CC0-1.0"
+  },
+  "skin-pack": {
+    "url": "https://files.makehumancommunity.org/asset_packs/skins01/skins01_cc0.zip",
+    "sha256": "7495ab99287053bd19ff1636114e64b608994d9f7437fea6cc75ea387f96dba9",
+    "cacheFile": "skins01.zip",
+    "source": "https://static.makehumancommunity.org/assets/assetpacks/skins01.html",
+    "license": "CC0-1.0"
+  },
+  "rider-jacket": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_jacket.glb",
+    "sha256": "22c489abb90fa3af3381948a91016ae2fa5dc5ab1c1152721527ac74c70e9dbd",
+    "source": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
+  },
+  "rider-jeans": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_jeans.glb",
+    "sha256": "dac0e90aba219415e895eed0e471c0a9aab6b53f8870be1f8dfd41cd89c25d11",
+    "source": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
+  },
+  "rider-boots": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_boots.glb",
+    "sha256": "ca9bd57f279006c5114cc47fbbc8143d0e53ac5ddb9b40c78099a53a0c904895",
+    "source": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
+  },
+  "rider-shirt": {
+    "url": "https://raw.githubusercontent.com/kblood/CharacterCreator/852e48f316b90a0937234886630e4fb4cdfd1f78/output/clothing_tshirt.glb",
+    "sha256": "f77eaea89354ad57bcce48a877bec314e82d71de84700810e7c8290b20886063",
+    "source": "https://github.com/kblood/CharacterCreator/blob/852e48f316b90a0937234886630e4fb4cdfd1f78/LICENSE-NOTES.md",
+    "license": "CC0-1.0"
   }
 }

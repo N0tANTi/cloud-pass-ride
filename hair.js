@@ -3,6 +3,38 @@ import * as THREE from 'three';
 const clamp=THREE.MathUtils.clamp;
 const joints=[0,.19,.43,.68,.89];
 
+function templeStrands(headFit) {
+  const positions=[], colors=[], indices=[];
+  const p=new THREE.Vector3(), color=new THREE.Color();
+  for (const side of [-1,1]) {
+    for (let strand=0;strand<14;strand++) {
+      const u=strand/13, offset=Math.sin(7.17*strand+side);
+      const start=positions.length/3;
+      const curve=new THREE.CubicBezierCurve3(
+        new THREE.Vector3(side*(.055+.006*u),1.595+.009*u,.109-.008*u),
+        new THREE.Vector3(side*(.072+.003*u),1.567+.006*u,.101-.009*u),
+        new THREE.Vector3(side*(.072+.006*u),1.543+.004*offset,.076-.010*u),
+        new THREE.Vector3(side*(.070+.005*u),1.511+.019*u+.002*offset,.065-.008*u));
+      color.setHex(strand%4===0?0x654536:0x43322b);
+      for (let k=0;k<=14;k++) {
+        const t=k/14, width=(.00025+.00080*Math.sin(Math.PI*t))*(1-.83*t);
+        curve.getPoint(t,p);
+        for (const sign of [-1,1]) {
+          const v=p.clone();v.z+=sign*width;v.applyMatrix4(headFit);
+          positions.push(v.x,v.y,v.z);colors.push(color.r,color.g,color.b);
+        }
+        if(k<14){const i=start+k*2;indices.push(i,i+1,i+2,i+2,i+1,i+3);}
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  return new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+    vertexColors:true,side:THREE.DoubleSide,roughness:.82}));
+}
+
 export function makeTrailingHair(source, reducedMotion, headFit) {
   const g=source.geometry, pos=g.attributes.position, tail=g.attributes._trail;
   const bind=new THREE.Bone(), bones=[bind], chains=[];
@@ -45,10 +77,10 @@ export function makeTrailingHair(source, reducedMotion, headFit) {
   g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weights,4));
   g.computeBoundingSphere();
   const material=source.material;
-  material.color.set(0x654136); material.alphaTest=.32;material.roughness=.54;
+  material.color.set(0x654136); material.alphaTest=.26;material.roughness=.74;
   material.alphaToCoverage=true;material.side=THREE.DoubleSide;
   const mesh=new THREE.SkinnedMesh(g,material);
-  mesh.name='Wind-swept hair';mesh.add(bind);mesh.bind(new THREE.Skeleton(bones));
+  mesh.name='Wind-swept hair';mesh.add(bind,templeStrands(headFit));mesh.bind(new THREE.Skeleton(bones));
   mesh.boundingSphere=g.boundingSphere.clone();mesh.boundingSphere.radius+=.23;
   mesh.castShadow=true;
   function update(dt,speed,time,bank,crosswind,rain){

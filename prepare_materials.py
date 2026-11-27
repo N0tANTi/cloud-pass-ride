@@ -23,7 +23,7 @@ def fetch(original, record):
                             "--retry", "2", "--max-time", "120", "--output", str(partial),
                             record["url"]], check=True)
             if sha256(partial.read_bytes()).hexdigest() != record["sha256"]:
-                raise ValueError(f"Checksum mismatch for {name}")
+                raise ValueError(f"Checksum mismatch for {original.name}")
             partial.replace(original)
         finally:
             partial.unlink(missing_ok=True)
@@ -62,4 +62,4 @@ if __name__ == "__main__":
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(prepare, materials.items()))
     for key, rec in json.loads((SOURCE / "riding_models.json").read_text("utf-8")).items():
-        fetch(CACHE / (key + ".glb"), rec)
+        fetch(CACHE / rec.get("cacheFile", key + ".glb"), rec)

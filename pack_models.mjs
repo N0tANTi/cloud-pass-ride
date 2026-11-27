@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import path from 'node:path';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { packOutfit } from './pack_outfit.mjs';
 
 function readGlb(bytes) {
   const length = bytes.readUInt32LE(12);
@@ -104,5 +105,7 @@ export async function packModels(source, cache) {
     accessors, bufferViews:hairViews.map(()=>({})), images:[{bufferView:4,mimeType:'image/webp'}],
     extensionsUsed:['EXT_texture_webp'], textures:[{extensions:{EXT_texture_webp:{source:0}}}], materials:doc.materials};
   const head=execFileSync(process.env.PYTHON||'python',[path.join(source,'pack_head.py'),path.join(cache,'rider-head.glb')],{maxBuffer:16*1024*1024});
-  return {bike:writeGlb(bike.doc,views).toString('base64'), hair:writeGlb(hair,hairViews).toString('base64'), head:head.toString('base64')};
+  const outfit=await packOutfit(cache,readGlb,writeGlb);
+  return {bike:writeGlb(bike.doc,views).toString('base64'), hair:writeGlb(hair,hairViews).toString('base64'),
+    head:head.toString('base64'),outfit:outfit.toString('base64')};
 }
